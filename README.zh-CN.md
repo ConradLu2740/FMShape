@@ -79,7 +79,7 @@ make smoke-sim
 
 ## 🧩 标准化平台接口（`ris_core/`）
 
-`ris_core` 是面向 ISAC 与 6G 研究场景的公共 Python 包。它定义四类可替换接口：`CoreScenario`、`ChannelBackend`、`PhaseOptimizer`、`SensingModel`。研究者只实现一个接口，就能在同一套物理契约、数据协议和验证体系下比较方法。
+`ris_core` 是面向 ISAC 与 6G 研究场景的公共 Python 包。它定义四类可替换接口：`CoreScenario`、`ChannelBackend`、`PhaseOptimizer`、`SensingModel`。研究者只实现一个接口，就能在同一套物理契约、数据协议和验证体系下比较方法。公共包已包含解析卫星后端和 Sionna-RIS 室内光线追踪后端。
 
 所有后端使用米、秒、赫兹。链路方向、相位符号、幅度口径、时延参考和场区都写入 `PhysicsConventions`。旧卫星脚本保持原有数值口径，新后端通过适配器显式转换。
 
