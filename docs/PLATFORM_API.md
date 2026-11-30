@@ -33,6 +33,27 @@ class MyBackend:
         )
 ```
 
+## 参考解析后端
+
+`ris_core.backends.AnalyticFreeSpaceBackend` 是旧卫星链路的标准化实现。它输出六个路径矩阵，数值口径与 `data_sat.get_channel_mat` 一致。`SatelliteScenarioAdapter` 负责把旧 ECEF 千米帧转换为米制 `CoreScenario`。
+
+```python
+from ris_core.adapters import SatelliteScenarioAdapter
+from ris_core.backends import AnalyticFreeSpaceBackend
+
+scenario = SatelliteScenarioAdapter(
+    legacy_frames,
+    irs_mode="sat",
+    roi_res=16,
+    voxel_size_m=5.0,
+    carrier_hz=30e9,
+).build()
+backend = AnalyticFreeSpaceBackend(carrier_hz=30e9)
+frame = backend.sample_frame(scenario, 0)
+```
+
+`SatScenarioChannels(..., backend=backend)` 可以在旧训练脚本中直接启用标准后端。默认 `backend=None` 时保留旧路径，既有实验行为不变。
+
 ## 路径分解契约
 
 卫星参考后端输出六个矩阵：
