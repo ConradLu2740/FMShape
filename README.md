@@ -25,7 +25,7 @@ One reproducible testbed, six layers — everything below is fixed-seed and one-
 
 ## Standard platform API
 
-`ris_core` is the public Python package for ISAC/6G research. It defines four replaceable interfaces: `CoreScenario`, `ChannelBackend`, `PhaseOptimizer`, and `SensingModel`. All backends use SI units and declare link direction, phase sign, amplitude scale, delay reference, and field region in `PhysicsConventions`.
+`ris_core` is the public Python package for ISAC/6G research. It defines four replaceable interfaces: `CoreScenario`, `ChannelBackend`, `PhaseOptimizer`, and `SensingModel`. All backends use SI units and declare link direction, phase sign, amplitude scale, delay reference, and field region in `PhysicsConventions`. The package includes an analytic satellite backend and a Sionna-RIS indoor ray-traced backend.
 
 Start with the [Platform API guide](docs/PLATFORM_API.md). The package is installable with `pip install -e .`; the existing satellite scripts keep their current numerical conventions.
 

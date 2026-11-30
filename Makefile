@@ -220,6 +220,9 @@ finding-angle-wall: ## 角度墙配置扫描热力图 + 双站反例出图（CPU
 verify-sionna: ## L2：Sionna CDL 标准信道对照（3GPP TR 38.901，需 pip install sionna）
 	cd $(ISAC) && ../../$(PY) verify_sionna_channel.py
 
+verify-sionna-ris: ## L3：sionna-ris 室内 RT 后端与相位优化验证（需 sionna-ris）
+	cd $(ISAC) && ../../$(PY) verify_sionna_ris_backend.py --samples-per-src 20000 --max-depth 1
+
 twostation: ## 双站三边定位实验（角度墙实证反例：噪声×方位差扫描，~1 min）
 	cd $(ISAC) && ../../$(PY) verify_twostation_localization.py
 

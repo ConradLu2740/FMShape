@@ -88,6 +88,41 @@ field_region     auto
 
 室内 Sionna RT 后端使用 `friis` 幅度口径，并在 metadata 中记录近场判定。1 m RIS 在 30 GHz 的 Fraunhofer 距离约为 `2D²/λ ≈ 200 m`，房间内通常属于近场。
 
+## 室内 Sionna RT 后端
+
+`SionnaRISBackend` 把 `sionna-ris` 的逐阵元两跳信道、球/Mesh 遮挡和 Sionna PathSolver 多径合并为标准 `ChannelFrame`。所有输出采用 Friis 幅度口径和 `exp(+j*phi)` 相位约定，场区标记为 `near`。
+
+```python
+from ris_core.backends import SionnaRISBackend
+from ris_core.scenarios import IndoorScenario
+
+scenario = IndoorScenario(samples_per_src=20_000, max_depth=1)
+core = scenario.to_core_scenario()
+backend = SionnaRISBackend(scenario, max_paths=64)
+frame = backend.sample_frame(core, 0)
+```
+
+室内后端输出：
+
+```text
+H_TX_RX          [AP, RX]       非 RIS 多径合成信道
+H_TX_RIS         [AP, RIS]      TX→RIS 腿，已乘 sqrt(CAL)
+H_RIS_RX         [RIS, RX]      RIS→RX 腿，已乘 sqrt(CAL)
+CIR_RIS_TAU      [AP, RX, RIS]  RIS 两跳时延
+CIR_RIS_AMP      [AP, RX, RIS]  RIS 两跳幅度，已乘 CAL
+CIR_NON_RIS_A    [AP, RX, P]    非 RIS 多径幅度，零填充
+CIR_NON_RIS_TAU  [AP, RX, P]    非 RIS 多径时延，零填充
+CIR_NON_RIS_MASK [AP, RX, P]    有效路径掩码
+```
+
+`CAL=(λ/4π)²`。把 `sqrt(CAL)` 分配到两条 RIS 腿后，`H_TX_RIS` 与 `H_RIS_RX` 的乘积就是 Friis 口径的两跳信道。`IndoorCoherentPhaseOptimizer` 可直接消费该帧并输出相位表。
+
+验证命令：
+
+```bash
+python source_code/isac_sat/verify_sionna_ris_backend.py --samples-per-src 20000 --max-depth 1
+```
+
 ## 确定性数据与运行清单
 
 `SatROIDataset` 默认保留旧行为。设置 `deterministic=True` 后，每个样本由 `seed + split + index` 派生独立随机种子。访问顺序不影响样本，train/test 也不会在相同索引上生成同一个目标。
