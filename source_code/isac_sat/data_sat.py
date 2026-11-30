@@ -27,6 +27,7 @@ import setup_sat as ss
 from data import generate_ROI, extract_point_cloud_from_voxel, data_progress_amp_phase
 from phase_optimizer_sat import PhaseOptimizerSat
 from ris_core.adapters import SatelliteScenarioAdapter, channel_frame_to_legacy_dict
+from ris_core.datasets import sample_seed, seeded_rng
 
 # ----------------------------------------------------------------------
 # 参数
@@ -561,7 +562,7 @@ def calculate_value_sat(ROI_voxel, phase, X, Ht, Power_sigma, t_rel, wavelength_
     H_total = H_BS_ROI_UE                               # [4, 4]
 
     if "H_ROI_IRS" in Ht:
-        v = torch.exp(1j * torch.tensor(phase, dtype=torch.float32)).to(torch.complex64).to(dev)  # [N]
+        v = torch.exp(1j * torch.as_tensor(phase, dtype=torch.float32)).to(torch.complex64).to(dev)  # [N]
         f_d2 = Ht["f_d_bs_irs"]
         dop2 = torch.exp(torch.tensor(1j * 2 * math.pi * f_d2 * t_rel, dtype=torch.complex64))
 
@@ -602,7 +603,7 @@ class SatROIDataset(Dataset):
                  phase_mode="random", target_source="ground", with_label=False,
                  wideband=False, wideband_snr_db=20.0, isar=False, rp_align=True,
                  center=None, multi=False, hrrp_legacy=False, cond_feat="narrowband",
-                 spread_equalize=False):
+                 spread_equalize=False, deterministic=False, seed=42, split="train"):
         """center: 显式指定距离像投影中心（'roi' 保留位置 / 'centroid' 形状特征）。
         None 时由 rp_align 决定：align=False → 'roi'（定位），align=True → 'centroid'。
         cond_feat: 'narrowband'（默认，逐帧窄带 cond）/ 'hrrp'（宽带距离像广播，
@@ -627,6 +628,9 @@ class SatROIDataset(Dataset):
         self.rp_center = center if center is not None else ("roi" if not rp_align else "centroid")
         self.multi = multi
         self.spread_equalize = spread_equalize
+        self.deterministic = bool(deterministic)
+        self.seed = int(seed)
+        self.split = str(split)
         # §7.37 审计：ISAR 模式下 HRRP 块与 dop 块平均两两距离 0.9448 vs 0.1884
         # （5.0×），拼接前放大 dop 块使两块 spread 相等，防 C2 式稀释
         self.dop_spread_scale = 5.0
@@ -677,6 +681,12 @@ class SatROIDataset(Dataset):
         return roi, cid, ang, None
 
     def __getitem__(self, idx):
+        if self.deterministic:
+            with seeded_rng(sample_seed(self.seed, self.split, idx)):
+                return self._getitem_impl(idx)
+        return self._getitem_impl(idx)
+
+    def _getitem_impl(self, idx):
         ROI_np, class_id, angle, targets = self._make_roi()
         # 点云（地面目标区域，物理坐标 → [-1,1] 归一化）
         point_cloud = extract_point_cloud_from_voxel(
@@ -777,7 +787,7 @@ class SatROIDataset(Dataset):
 
 def build_sat_dataset(n_samples=16, irs_mode="sat", num_points=512,
                       tau=ss.TAU, device="cpu", seed=42, phase_mode="random",
-                      target_source="ground"):
+                      target_source="ground", deterministic=False, split="train"):
     """构建星-地 ISAC 数据集（smoke 用），返回 (dataset, scenario, channels)。"""
     if seed is not None:
         torch.manual_seed(seed)
@@ -788,7 +798,8 @@ def build_sat_dataset(n_samples=16, irs_mode="sat", num_points=512,
     channels = SatScenarioChannels(frames, irs_mode=irs_mode, device=device)
     dataset = SatROIDataset(n_samples=n_samples, channels=channels,
                             num_points=num_points, device=device, tau=tau,
-                            phase_mode=phase_mode, target_source=target_source)
+                            phase_mode=phase_mode, target_source=target_source,
+                            deterministic=deterministic, seed=seed, split=split)
     return dataset, scenario, channels
 
 

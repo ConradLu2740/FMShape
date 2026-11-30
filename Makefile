@@ -91,6 +91,9 @@ platform-smoke: ## ris_core 公共 API 与物理契约冒烟（秒级）
 platform-backend-smoke: ## ChannelBackend 与旧卫星解析链路对拍（秒级）
 	$(PY) -m pytest tests/test_channel_backend.py -q
 
+platform-repro-smoke: ## 确定性数据集与 run manifest 冒烟（秒级）
+	$(PY) -m pytest tests/test_reproducibility.py -q
+
 smoke-fm: ## Flow Matching 冒烟（CFM 数学 / 训练收敛 / ODE 采样，秒级）
 	$(PY) tests/test_smoke_fm.py
 
