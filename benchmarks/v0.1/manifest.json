@@ -1,0 +1,51 @@
+{
+  "schema_version": "0.1",
+  "name": "FMShape ISAC/6G research benchmark",
+  "description": "A frozen, reproducible baseline for satellite and indoor near-field RIS-ISAC research.",
+  "scenarios": [
+    {
+      "id": "leo-reference",
+      "scenario_type": "satellite",
+      "backend": "analytic-free-space",
+      "entry": "source_code/isac_sat/verify_sat.py",
+      "seed": 42,
+      "carrier_hz": 30000000000.0,
+      "frames": 8,
+      "required_metrics": ["orbit_error_km", "doppler_error_hz", "channel_amplitude_error"]
+    },
+    {
+      "id": "indoor-near-field",
+      "scenario_type": "indoor",
+      "backend": "sionna-ris-indoor-rt",
+      "entry": "source_code/isac_sat/verify_sionna_ris_backend.py",
+      "seed": 7,
+      "carrier_hz": 30000000000.0,
+      "frames": 1,
+      "samples_per_src": 20000,
+      "max_depth": 1,
+      "required_metrics": ["path_shape_check", "power_gain_db", "finite_value_check"]
+    }
+  ],
+  "splits": {
+    "train": "sha256(seed:train:index)",
+    "test": "sha256(seed:test:index)",
+    "rule": "Split by scenario id and seed; never mix frames from the same geometry across train and test."
+  },
+  "baselines": {
+    "phase": ["random", "indoor-coherent-closed-form", "coordinate-ascent"],
+    "sensing": ["2D-CFAR", "MUSIC", "DDPM", "Flow Matching"],
+    "resource": ["fixed-allocation", "greedy", "optimization-based"]
+  },
+  "metrics": {
+    "communication": ["BLER", "BER", "received_power", "achieved_rate"],
+    "sensing": ["CD", "F-Score", "IoU", "localization_RMSE", "detection_F1"],
+    "optimization": ["objective_gap", "runtime_ms", "feasibility", "reconfiguration_count"]
+  },
+  "reproducibility": {
+    "deterministic": true,
+    "manifest": "run_manifest.json",
+    "test_command": "pytest tests/ -q",
+    "python": ">=3.9",
+    "torch": ">=2.0"
+  }
+}

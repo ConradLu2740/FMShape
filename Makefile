@@ -94,6 +94,9 @@ platform-backend-smoke: ## ChannelBackend 与旧卫星解析链路对拍（秒�
 platform-repro-smoke: ## 确定性数据集与 run manifest 冒烟（秒级）
 	$(PY) -m pytest tests/test_reproducibility.py -q
 
+benchmark-check: ## 校验 v0.1 基准规格与场景入口（秒级）
+	$(PY) source_code/isac_sat/verify_benchmark_manifest.py
+
 smoke-fm: ## Flow Matching 冒烟（CFM 数学 / 训练收敛 / ODE 采样，秒级）
 	$(PY) tests/test_smoke_fm.py
 
