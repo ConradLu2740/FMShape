@@ -88,6 +88,29 @@ field_region     auto
 
 室内 Sionna RT 后端使用 `friis` 幅度口径，并在 metadata 中记录近场判定。1 m RIS 在 30 GHz 的 Fraunhofer 距离约为 `2D²/λ ≈ 200 m`，房间内通常属于近场。
 
+## 确定性数据与运行清单
+
+`SatROIDataset` 默认保留旧行为。设置 `deterministic=True` 后，每个样本由 `seed + split + index` 派生独立随机种子。访问顺序不影响样本，train/test 也不会在相同索引上生成同一个目标。
+
+```python
+dataset = SatROIDataset(
+    n_samples=64,
+    channels=channels,
+    deterministic=True,
+    seed=42,
+    split="train",
+)
+```
+
+训练脚本支持：
+
+```bash
+python train_fm.py --deterministic --manifest
+python train_sat.py --deterministic --manifest
+```
+
+`--manifest` 会在模型目录写入 `run_manifest.json`，记录 git commit、完整配置、数据划分、cond 维度、信道后端、Python/NumPy/Torch 版本和 CUDA 状态。
+
 ## 验证要求
 
 每个新后端至少提供：

@@ -35,6 +35,7 @@ from train import (
     sample_conditional_1D,
     chamfer_distance_loss,
 )
+from ris_core.manifest import capture_run_manifest
 
 
 def run_mode(args, irs_mode):
@@ -49,9 +50,11 @@ def run_mode(args, irs_mode):
     channels = SatScenarioChannels(frames, irs_mode=irs_mode, device=device)
 
     train_ds = SatROIDataset(args.train_data, channels, num_points=args.num_points,
-                             device=device, tau=args.tau, phase_mode=args.phase_mode)
+                             device=device, tau=args.tau, phase_mode=args.phase_mode,
+                             deterministic=args.deterministic, seed=args.seed, split="train")
     test_ds = SatROIDataset(args.test_data, channels, num_points=args.num_points,
-                            device=device, tau=args.tau, phase_mode=args.phase_mode)
+                            device=device, tau=args.tau, phase_mode=args.phase_mode,
+                            deterministic=args.deterministic, seed=args.seed, split="test")
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, num_workers=0)
     test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=0)
     cond_dim = channels.frame_cond_dim()
@@ -59,6 +62,24 @@ def run_mode(args, irs_mode):
 
     save_dir = os.path.join(args.save_dir, irs_mode)
     os.makedirs(save_dir, exist_ok=True)
+    if args.manifest:
+        manifest = capture_run_manifest(
+            seed=args.seed,
+            config=vars(args),
+            dataset={
+                "name": "SatROIDataset",
+                "train_samples": len(train_ds),
+                "test_samples": len(test_ds),
+                "cond_dim": int(cond_dim),
+                "deterministic": bool(args.deterministic),
+                "train_split": "train",
+                "test_split": "test",
+                "channel_backend": channels.backend_name,
+            },
+            repo_root=os.path.join(os.path.dirname(__file__), "..", ".."),
+        )
+        manifest.write(os.path.join(save_dir, "run_manifest.json"))
+        print(f"[{irs_mode}] run manifest 已保存")
 
     # ---- 模型 ----
     vae = PointVAE(num_points=args.num_points, z_dim=256).to(device)
@@ -136,6 +157,10 @@ if __name__ == "__main__":
     parser.add_argument("--save_dir", type=str, default="./sat_model")
     parser.add_argument("--phase_mode", choices=["random", "tracked"], default="random",
                         help="IRS 相位模式：random（随机）或 tracked（解析跟踪优化）")
+    parser.add_argument("--deterministic", action="store_true",
+                        help="按 seed + split + index 固定每个样本，访问顺序不影响结果")
+    parser.add_argument("--manifest", action="store_true",
+                        help="在 save_dir 写入 run_manifest.json")
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
     args.device = "cuda" if torch.cuda.is_available() else "cpu"
