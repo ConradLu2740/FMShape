@@ -1,0 +1,80 @@
+# FMShape Platform API
+
+FMShape Platform 是面向 ISAC 与 6G 研究场景的标准化实验平台。它把场景、信道、RIS 相位、波形和感知模型拆成可替换模块。研究者实现一个接口，就能在同一套物理契约、数据协议和验证体系下比较方法。
+
+平台提供四类公共接口：
+
+| 接口 | 责任 | 输入 | 输出 |
+|---|---|---|---|
+| `CoreScenario` | 描述场景与帧序列 | 场景 ID、seed、帧几何、物理契约 | 不可变场景对象 |
+| `ChannelBackend` | 产生真实或合成信道 | `CoreScenario`、帧号 | `ChannelFrame` |
+| `PhaseOptimizer` | 产生 RIS 相位表 | `ChannelFrame`、任务上下文 | 相位弧度 |
+| `SensingModel` | 产生感知结果 | 观测、条件、模型上下文 | 分类、定位、距离像或点云 |
+
+所有接口使用 SI 单位：米、秒、赫兹。链路方向、相位符号、幅度口径、时延参考和场区都写入 `PhysicsConventions`。旧卫星脚本的数值口径保持不变，新后端通过适配器显式转换。
+
+## 最小后端示例
+
+```python
+from ris_core import ChannelFrame, CoreScenario, PhysicsConventions
+
+class MyBackend:
+    name = "my-channel"
+
+    def sample_frame(self, scenario: CoreScenario, frame_index: int) -> ChannelFrame:
+        frame = scenario.frames[frame_index]
+        return ChannelFrame(
+            scenario_id=scenario.scenario_id,
+            frame_index=frame_index,
+            paths={"H_BS_UE": frame["H_BS_UE"]},
+            scalars={"delay_s": frame["delay_s"]},
+            conventions=scenario.conventions,
+            metadata={"backend": self.name},
+        )
+```
+
+## 路径分解契约
+
+卫星参考后端输出六个矩阵：
+
+```text
+H_BS_ROI    [BS, ROI]
+H_ROI_UE    [ROI, UE]
+H_BS_IRS    [BS, RIS]
+H_ROI_IRS   [ROI, RIS]
+H_IRS_ROI   [RIS, ROI]
+H_IRS_UE    [RIS, UE]
+```
+
+`PhaseOptimizerSat` 从这些矩阵构造 `y(v) = d + M v`。因此外部后端必须保留路径分解，只提供一个固定相位下的端到端 `H_total` 无法继续优化 RIS 相位。
+
+室内后端可以增加 CIR、多径路径和遮挡掩码。新增键必须在 dataset schema 中登记，数组形状和 dtype 在同一数据集内保持固定。
+
+## 物理契约
+
+默认契约与旧卫星参考实现一致：
+
+```text
+length_unit      m
+time_unit        s
+frequency_unit   Hz
+link_direction   uplink
+phase            exp(+j*phi)
+amplitude        normalized_1_over_d
+delay_reference  absolute
+field_region     auto
+```
+
+室内 Sionna RT 后端使用 `friis` 幅度口径，并在 metadata 中记录近场判定。1 m RIS 在 30 GHz 的 Fraunhofer 距离约为 `2D²/λ ≈ 200 m`，房间内通常属于近场。
+
+## 验证要求
+
+每个新后端至少提供：
+
+1. 一个确定性单帧样本。
+2. 一条与解析参考实现的数值对拍。
+3. 一个相位优化前后功率检查。
+4. 一条数据集 schema 检查。
+5. 一条 CI 冒烟测试。
+
+平台接口是项目级开放接口，用于统一实验和复现。它不替代 3GPP 规范，也不声称是官方标准化接口。

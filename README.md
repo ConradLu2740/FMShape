@@ -23,6 +23,12 @@ One reproducible testbed, six layers — everything below is fixed-seed and one-
 | **Waveforms** | OTFS / AFDM against the real LEO Doppler (±611 kHz, derived from SGP4), exact OFDM ICI identity |
 | **Methodology** | Pre-registered propositions with recorded verdicts, fixed seeds, evidence JSONs, the paired-protocol discipline (see below) |
 
+## Standard platform API
+
+`ris_core` is the public Python package for ISAC/6G research. It defines four replaceable interfaces: `CoreScenario`, `ChannelBackend`, `PhaseOptimizer`, and `SensingModel`. All backends use SI units and declare link direction, phase sign, amplitude scale, delay reference, and field region in `PhysicsConventions`.
+
+Start with the [Platform API guide](docs/PLATFORM_API.md). The package is installable with `pip install -e .`; the existing satellite scripts keep their current numerical conventions.
+
 ## Quickstart
 
 ```bash
@@ -57,6 +63,7 @@ The distinguishing feature of this project is not any single result but the **cl
 ## Repository layout
 
 ```
+ris_core/             public ISAC/6G platform API and physics contracts
 docs/paper/          FMShape manuscript, figures, internal-free submission material excluded
 source_code/isac_sat/    experiment suite (train / eval / verify scripts, evidence JSONs)
 source_code/isac_sim/    platform library (scenario, channels, waveforms, RIS)
