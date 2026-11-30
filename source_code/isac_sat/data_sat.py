@@ -17,12 +17,16 @@ import sys, os
 _LEGACY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "legacy")
 if _LEGACY not in sys.path:
     sys.path.insert(0, _LEGACY)
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 from torch.utils.data import Dataset
 
 import setup
 import setup_sat as ss
 from data import generate_ROI, extract_point_cloud_from_voxel, data_progress_amp_phase
 from phase_optimizer_sat import PhaseOptimizerSat
+from ris_core.adapters import SatelliteScenarioAdapter, channel_frame_to_legacy_dict
 
 # ----------------------------------------------------------------------
 # 参数
@@ -94,7 +98,8 @@ class SatScenarioChannels:
     """每帧预计算 5 路径信道矩阵（结构与 setup.py 的 H_dict 对齐）。"""
 
     def __init__(self, frames, irs_mode="sat", roi_res=ROI_RES,
-                 voxel_size=VOXEL_SIZE_M, device="cpu", bs_ant=BS_ANT, ue_ant=UE_ANT):
+                 voxel_size=VOXEL_SIZE_M, device="cpu", bs_ant=BS_ANT, ue_ant=UE_ANT,
+                 backend=None):
         self.frames = frames
         self.irs_mode = irs_mode
         self.device = device
@@ -102,15 +107,36 @@ class SatScenarioChannels:
         self.voxel_size = voxel_size
         self.bs_ant = bs_ant
         self.ue_ant = ue_ant
+        self.backend = backend
+        self.backend_name = getattr(backend, "name", "legacy-analytic")
         self.wavelength_m = ss.C_LIGHT_KM * 1000.0 / ss.FC_HZ
         self.roi_local = make_roi_local(roi_res, voxel_size)  # [R,3] 米
 
-        self.channels_per_frame = [self._precompute_frame(f) for f in frames]
+        if backend is None:
+            self.channels_per_frame = [self._precompute_frame(f) for f in frames]
+        else:
+            scenario = SatelliteScenarioAdapter(
+                frames,
+                irs_mode=irs_mode,
+                roi_res=roi_res,
+                voxel_size_m=voxel_size,
+                bs_ant=bs_ant,
+                ue_ant=ue_ant,
+                irs_elements=IRS_ELEMENTS,
+                carrier_hz=ss.FC_HZ,
+            ).build()
+            self.channels_per_frame = [
+                channel_frame_to_legacy_dict(backend.sample_frame(scenario, i), device=device)
+                for i in range(len(frames))
+            ]
         # 信道矩阵统一转为 torch tensor（complex64）
         for ht in self.channels_per_frame:
             for k in list(ht.keys()):
                 if k.startswith("H_"):
-                    ht[k] = torch.from_numpy(ht[k]).to(self.device)
+                    if isinstance(ht[k], torch.Tensor):
+                        ht[k] = ht[k].to(self.device)
+                    else:
+                        ht[k] = torch.from_numpy(ht[k]).to(self.device)
         self.tensor_a = self._calibrate()
 
     # ------------------------------------------------------------------
