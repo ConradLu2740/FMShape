@@ -8,6 +8,7 @@ from .api import (
     SensingModel,
     sequence_frame,
 )
+from .benchmark import BenchmarkSpec, load_benchmark
 from .conventions import (
     C_LIGHT_M_S,
     STANDARD_SCHEMA_VERSION,
@@ -23,6 +24,7 @@ __all__ = [
     "C_LIGHT_M_S",
     "STANDARD_SCHEMA_VERSION",
     "AmplitudeConvention",
+    "BenchmarkSpec",
     "ChannelBackend",
     "ChannelFrame",
     "CoreScenario",
@@ -33,5 +35,6 @@ __all__ = [
     "PhaseOptimizer",
     "PhysicsConventions",
     "SensingModel",
+    "load_benchmark",
     "sequence_frame",
 ]

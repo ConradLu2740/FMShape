@@ -19,7 +19,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -e .
           pip install pytest
 
       - name: Module import check (isac_sat + legacy)
@@ -53,6 +53,9 @@ jobs:
 
       - name: Pytest suite (tests/)
         run: pytest tests/ -q
+
+      - name: Benchmark manifest check
+        run: python source_code/isac_sat/verify_benchmark_manifest.py
 
       - name: Headline verification (CPU-safe certificate scripts, no GPU / no training)
         timeout-minutes: 20

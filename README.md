@@ -29,6 +29,19 @@ One reproducible testbed, six layers — everything below is fixed-seed and one-
 
 Start with the [Platform API guide](docs/PLATFORM_API.md). The package is installable with `pip install -e .`; the existing satellite scripts keep their current numerical conventions.
 
+## What you can build
+
+The platform is a readable reference implementation, not a closed toolbox. Students and researchers can replace the channel, phase optimizer, sensing model, resource allocator, or AP layout while keeping the same physics and evaluation contract.
+
+- Real Sionna RT scenes and digital twins.
+- ISAC detection, localization, HRRP/ISAR imaging, and shape reconstruction.
+- RIS phase design, quantization, near-field beamforming, and multi-panel coordination.
+- Power, bandwidth, time, AP association, and multi-user resource coordination.
+- AP placement and joint AP-RIS deployment optimization.
+- Neural phase prediction, reinforcement learning, evolutionary optimization, and Agent tool use.
+
+See the [student and researcher guide](docs/FOR_STUDENTS.md) for entry modules, minimal experiments, and metrics.
+
 ## Quickstart
 
 ```bash
