@@ -35,7 +35,7 @@ help: ## 显示全部可用命令
 setup: ## 首次安装：创建虚拟环境并安装依赖（跨平台）
 	$(VENV_PY)
 	$(PY) -m pip install --upgrade pip
-	$(PY) -m pip install -r requirements.txt
+	$(PY) -m pip install -e .
 	@echo ""
 	@echo "✅ 环境就绪。下一步：make verify"
 
@@ -84,6 +84,9 @@ smoke: ## 全链路最小复现（legacy 扩散重建 smoke test）
 
 smoke-sim: ## isac_sim 分层骨架冒烟（信道/波形/RIS/通信/感知/跟踪，秒级）
 	$(PY) tests/test_smoke_isac_sim.py
+
+platform-smoke: ## ris_core 公共 API 与物理契约冒烟（秒级）
+	$(PY) -m pytest tests/test_ris_core_api.py -q
 
 smoke-fm: ## Flow Matching 冒烟（CFM 数学 / 训练收敛 / ODE 采样，秒级）
 	$(PY) tests/test_smoke_fm.py

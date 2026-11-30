@@ -1,8 +1,7 @@
 # FMShape 项目元数据与依赖声明
 #
-# 注意：本项目按科研仓库惯例直接从源码运行（见 Makefile），
-# 本文件仅用于声明元数据与依赖，不将源码打包为发行版，
-# 以避免破坏 isac_sat 对 legacy 模块的 sys.path 引用。
+# ris_core 是面向 ISAC/6G 研究的公共平台包；isac_sim 是分层参考库。
+# source_code 继续保留脚本式入口，避免破坏 legacy 模块的 sys.path 引用。
 
 [build-system]
 requires = ["setuptools>=61"]
@@ -10,8 +9,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fmshape"
-version = "1.0.0"
-description = "RIS-aided ISAC: diffusion 3D reconstruction, space ISAC (LEO), dynamic RIS tracking, sensing-communication closed-loop demo"
+version = "1.1.0"
+description = "Standardized ISAC/6G research platform with RIS channel backends, phase optimization, and flow-matching sensing"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
@@ -33,9 +32,17 @@ dependencies = [
     "scikit-learn>=1.2",
 ]
 
+[project.optional-dependencies]
+sionna = ["sionna>=2.0"]
+dev = ["pytest>=7", "build>=1.0"]
+
 [project.urls]
 Repository = "https://github.com/ConradLu2740/FMShape"
+Documentation = "https://github.com/ConradLu2740/FMShape/blob/main/docs/PLATFORM_API.md"
 
-# 不打包任何 Python 包：科研仓库直接从源码目录运行（见 Makefile）
-[tool.setuptools]
-packages = []
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["ris_core*", "isac_sim*"]
+
+[tool.setuptools.package-data]
+ris_core = ["py.typed"]
